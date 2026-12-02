@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
+import { wideLabelsModule } from "@ui/bpmn/wide-labels";
 import { useEditor } from "@state/store";
 import { diffModels, importBpmn, type ModelDiff } from "@core/index";
 import { MAX_VERSIONS, type StoredVersion } from "@core/library/library";
@@ -96,8 +97,8 @@ function CompareView({ version, onBack, onRestore }: { version: StoredVersion; o
   useEffect(() => {
     const m = useEditor.getState().modeler;
     if (!m || !leftRef.current || !rightRef.current) return;
-    const left = new NavigatedViewer({ container: leftRef.current });
-    const right = new NavigatedViewer({ container: rightRef.current });
+    const left = new NavigatedViewer({ container: leftRef.current, additionalModules: [wideLabelsModule] });
+    const right = new NavigatedViewer({ container: rightRef.current, additionalModules: [wideLabelsModule] });
     let alive = true;
     (async () => {
       const current = await getXml(m);

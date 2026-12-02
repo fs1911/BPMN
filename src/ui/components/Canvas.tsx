@@ -8,6 +8,7 @@ import { markPristine, useEditor } from "@state/store";
 import { translateModule } from "@ui/bpmn/translate-de";
 import { fitViewport, initialXml } from "@ui/bpmn/bridge";
 import { plainTasksModule, setShowTaskTypes } from "@ui/bpmn/plain-tasks";
+import { wideLabelsModule } from "@ui/bpmn/wide-labels";
 import TokenSimulationModule from "bpmn-js-token-simulation/lib/modeler";
 import "bpmn-js-token-simulation/assets/css/bpmn-js-token-simulation.css";
 import { germanizeTokenSimulation } from "@ui/bpmn/simulation-de";
@@ -34,6 +35,7 @@ export function Canvas() {
         BpmnPropertiesProviderModule,
         translateModule(),
         plainTasksModule,
+        wideLabelsModule,
         TokenSimulationModule,
       ],
       keyboard: { bindTo: document },

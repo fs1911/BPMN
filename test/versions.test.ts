@@ -46,4 +46,23 @@ describe("version comparison", () => {
     cur.edges.x9.name = "nein";
     expect(diffModels(old, cur).lines).toEqual(["Geändert: Verbindung „A“ → „B“ („nein“) – Beschriftung: „ja“ → „nein“"]);
   });
+
+  it("systems rebuilt with new ids by an AI edit are the same systems; a really new or moved one is reported", () => {
+    const old = emptyModel({ processId: "P" });
+    createNode(old, "userTask", { id: "a", name: "Rechnung erfassen" });
+    createNode(old, "userTask", { id: "b", name: "Rechnung buchen" });
+    createNode(old, "dataStoreReference", { id: "ds1", name: "Abacus" });
+    createEdge(old, "association", "a", "ds1", { id: "as1" });
+    const cur = cloneModel(old);
+    delete cur.nodes.ds1;
+    delete cur.edges.as1;
+    createNode(cur, "dataStoreReference", { id: "ds9", name: "Abacus" });
+    createEdge(cur, "association", "a", "ds9", { id: "as9" });
+    expect(diffModels(old, cur).lines).toEqual([]);
+    // now at another step: that is a change of the process
+    cur.edges.as9.source = "b";
+    expect(diffModels(old, cur).lines).toEqual(["Neu: Datenspeicher „Abacus“", "Entfernt: Datenspeicher „Abacus“"]);
+    createNode(cur, "dataStoreReference", { id: "ds10", name: "DocuWare" });
+    expect(diffModels(old, cur).added).toContain("ds10");
+  });
 });

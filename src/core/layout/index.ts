@@ -67,6 +67,9 @@ export function autoLayout(
   if (best!.model !== model) copyGeometry(best!.model, model);
   repairCrossings(model, scope, opts.routing);
   placeArtifacts(model, links);
+  // the room for systems is handed back: flows that left or entered a step
+  // through that room (a loop from its top) are re-laid to the step's real border
+  reattachFlows(model, scope, opts.routing);
 
   placeExternalPools(model, scope);
   routeMessageFlows(model);
@@ -120,6 +123,25 @@ export { contentBounds };
  * become more than ~1 500 px longer. Crossings are allowed when unavoidable —
  * the aim is to avoid them.
  */
+/** Sequence flows whose end no longer touches its shape are routed again (all others kept). */
+function reattachFlows(model: BpmnModel, scope: string, routing: Partial<RouteOptions> = {}): void {
+  const touches = (p: { x: number; y: number }, id: string) => {
+    const b = model.nodes[id]?.bounds;
+    if (!b) return true;
+    const inX = p.x >= b.x - 2 && p.x <= b.x + b.width + 2;
+    const inY = p.y >= b.y - 2 && p.y <= b.y + b.height + 2;
+    const onEdge = Math.abs(p.x - b.x) <= 2 || Math.abs(p.x - b.x - b.width) <= 2 || Math.abs(p.y - b.y) <= 2 || Math.abs(p.y - b.y - b.height) <= 2;
+    // gateways and events are reached at their bounding box or inside it (diamond / circle)
+    return inX && inY && (onEdge || !/Task$|^task$|callActivity|subProcess/.test(model.nodes[id].type));
+  };
+  const seq = Object.values(model.edges).filter((e) => e.type === "sequenceFlow" && e.waypoints?.length && model.nodes[e.source]?.parent === scope);
+  const detached = seq.filter((e) => !touches(e.waypoints![0], e.source) || !touches(e.waypoints![e.waypoints!.length - 1], e.target));
+  if (!detached.length) return;
+  for (const e of detached) e.waypoints = undefined;
+  const ids = new Set(detached.map((e) => e.id));
+  routeScope(model, scope, { ...DEFAULT_ROUTING, ...routing }, { keep: new Set(seq.map((e) => e.id).filter((id) => !ids.has(id))) });
+}
+
 function repairCrossings(model: BpmnModel, scope: string, routing: Partial<RouteOptions> = {}): void {
   const seq = () => Object.values(model.edges).filter((e) => e.type === "sequenceFlow" && e.waypoints && model.nodes[e.source]?.parent === scope);
   const hard = (m: ReturnType<typeof measureLayout>) => m.overlaps + m.shapeHits + m.outsidePool + m.nodeOverlaps;

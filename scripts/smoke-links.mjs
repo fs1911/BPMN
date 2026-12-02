@@ -26,7 +26,7 @@ await page.waitForSelector(".preview-bar");
 await page.getByText("✓ Übernehmen").click();
 const shapes = await page.locator(".djs-shape").count();
 
-await page.getByText("Kreuzungen → Links").click();
+await page.getByRole("button", { name: "Kreuzungen → Links" }).click();
 await page.waitForSelector(".preview-bar", { timeout: 30000 });
 const bar = (await page.locator(".preview-bar").textContent()).replace(/\s+/g, " ");
 check(`preview: ${bar.slice(0, 120)}`, /^Vorschau/.test(bar) && /Kreuzungen \d+ → \d+/.test(bar));

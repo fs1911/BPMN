@@ -68,6 +68,16 @@ border expensive (a flow on the border reads as belonging to both lanes).
 throw/catch link pair named "A – <target>", re-lays out, keeps it only if the
 crossings drop and no long detour appears; at most four pairs.
 
+**Text sizes** (`text.ts`): widths per letter class (wide M/W, capitals,
+narrow i/l), word wrap that never splits a word. Tasks get at least the width
+of their longest word; external labels (events, gateways, systems) widen
+beyond 90 px for one long word. bpmn-js itself wraps external labels at a
+fixed 90 px and then splits words ("ProjectPowerPac|k"): `ui/bpmn/wide-labels.ts`
+widens that wrap width the same way. Systems below a step reserve the height of
+their names and, side by side, the width; the step keeps that width. Flows whose
+end no longer touches its shape after the reserved room is handed back are
+re-routed (`reattachFlows`).
+
 **Labels** (`labels.ts`): node labels and branch conditions placed next to the
 gateway exit, avoiding shapes, flows, lane name strips and other labels.
 

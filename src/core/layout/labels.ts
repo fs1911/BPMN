@@ -1,3 +1,4 @@
+import { externalLabelSize } from "./text";
 import { BpmnModel, Bounds, FlowElementType, Point, isEvent, isGateway } from "../model";
 import { rectsOverlap } from "../geometry/geometry";
 
@@ -15,15 +16,8 @@ function hasExternalLabel(type: FlowElementType): boolean {
   return isEvent(type) || isGateway(type) || type === "dataObjectReference" || type === "dataStoreReference";
 }
 
-/** Rough text box size for a label (bpmn-js wraps ~ at 100px). */
-function labelSize(name: string): { w: number; h: number } {
-  const max = 100;
-  const charW = 6.2;
-  const oneLine = name.length * charW;
-  const w = Math.min(max, Math.max(40, oneLine));
-  const lines = Math.max(1, Math.ceil(oneLine / w));
-  return { w: Math.round(w), h: 14 * lines + 4 };
-}
+/** Text box of a label as bpmn-js wraps it (long single words widen it). */
+const labelSize = externalLabelSize;
 
 function collides(box: Bounds, obstacles: Bounds[], pad = 2): boolean {
   const b = { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad };

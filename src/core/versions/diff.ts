@@ -65,8 +65,24 @@ export function diffModels(older: BpmnModel, newer: BpmnModel): ModelDiff {
   const nodesOf = (m: BpmnModel) => new Map(Object.values(m.nodes).filter((n) => !SKIP.has(n.type)).map((n) => [n.id, n]));
   const a = nodesOf(older);
   const b = nodesOf(newer);
-  for (const [id, n] of b) if (!a.has(id)) (added.push(id), lines.push(`Neu: ${nodeLabel(n)}`));
-  for (const [id, n] of a) if (!b.has(id)) (removed.push(id), lines.push(`Entfernt: ${nodeLabel(n)}`));
+  // Systems / data next to a step get new ids whenever the AI rebuilds them:
+  // matched by kind, name and the step they belong to instead.
+  const artifactKey = (m: BpmnModel, n: FlowNode) => {
+    const link = Object.values(m.edges).find((e) => e.type === "association" && (e.source === n.id || e.target === n.id));
+    const step = link ? (link.source === n.id ? link.target : link.source) : "";
+    return `${n.type}|${(n.name ?? "").trim()}|${step}`;
+  };
+  const isArtifact = (n: FlowNode) => n.type === "dataStoreReference" || n.type === "dataObjectReference";
+  const oldArtifacts = new Map<string, string[]>();
+  for (const [id, n] of a) if (!b.has(id) && isArtifact(n)) (oldArtifacts.get(artifactKey(older, n)) ?? oldArtifacts.set(artifactKey(older, n), []).get(artifactKey(older, n))!).push(id);
+  const sameArtifact = new Set<string>(); // old and new ids of matched artifacts
+  for (const [id, n] of b) {
+    if (a.has(id) || !isArtifact(n)) continue;
+    const old = oldArtifacts.get(artifactKey(newer, n))?.shift();
+    if (old) (sameArtifact.add(id), sameArtifact.add(old));
+  }
+  for (const [id, n] of b) if (!a.has(id) && !sameArtifact.has(id)) (added.push(id), lines.push(`Neu: ${nodeLabel(n)}`));
+  for (const [id, n] of a) if (!b.has(id) && !sameArtifact.has(id)) (removed.push(id), lines.push(`Entfernt: ${nodeLabel(n)}`));
   for (const [id, nb] of b) {
     const na = a.get(id);
     if (!na) continue;

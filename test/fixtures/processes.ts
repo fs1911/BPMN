@@ -389,6 +389,42 @@ DEBITOREN.messageFlows = [
 
 export const REKLAMATION = { pools: [], messageFlows: [], ...reklamation } as unknown as GraphIR;
 
+/** Project application with a long system name and long German compounds (labels must not break words). */
+const pnode = (id: string, type: string, name: string, lane: string, systems: string[] = []) => ({ id, type, name, lane, event: "none", source: name, attachedTo: "", interrupting: true, systems });
+const pflow = (from: string, to: string, condition = "") => ({ from, to, condition, isDefault: false });
+
+export const PROJEKT: GraphIR = {
+  title: "Projektantrag bearbeiten",
+  purpose: "",
+  scope: "",
+  owner: "",
+  lang: "de",
+  lanes: [
+    { id: "l1", name: "Projektleitung" },
+    { id: "l2", name: "Geschäftsleitung" },
+  ],
+  nodes: [
+    pnode("s", "startEvent", "Projektidee vorhanden", "l1"),
+    pnode("t1", "userTask", "Projektantrag erfassen", "l1", ["TPG ProjectPowerPack"]),
+    pnode("t2", "userTask", "Projektantrag prüfen", "l2", ["TPG ProjectPowerPack", "Microsoft SharePoint"]),
+    pnode("g", "exclusiveGateway", "Antrag genehmigt?", "l2"),
+    pnode("t3", "userTask", "Genehmigungsprozess abschliessen", "l2", ["TPG ProjectPowerPack"]),
+    pnode("g2", "exclusiveGateway", "Überarbeitung möglich?", "l2"),
+    pnode("t4", "userTask", "Projektantrag überarbeiten", "l1", ["TPG ProjectPowerPack"]),
+    pnode("t5", "userTask", "Ablehnung im System hinterlegen", "l2", ["TPG ProjectPowerPack"]),
+    pnode("e1", "endEvent", "Projekt freigegeben", "l2"),
+    pnode("e2", "endEvent", "Antrag abgelehnt", "l2"),
+  ] as GraphIR["nodes"],
+  flows: [pflow("s", "t1"), pflow("t1", "t2"), pflow("t2", "g"), pflow("g", "t3", "ja"), pflow("g", "g2", "nein"), pflow("g2", "t4", "ja"), pflow("g2", "t5", "nein"), pflow("t4", "t2"), pflow("t3", "e1"), pflow("t5", "e2")],
+  pools: [],
+  messageFlows: [],
+  systems: ["TPG ProjectPowerPack", "Microsoft SharePoint"],
+  dataObjects: [],
+  assumptions: [],
+  ambiguities: [],
+};
+
+
 export const CORPUS: Record<string, GraphIR> = {
   reklamation: REKLAMATION,
   bestellung: BESTELLUNG,
@@ -398,4 +434,5 @@ export const CORPUS: Record<string, GraphIR> = {
   ausschreibung: AUSSCHREIBUNG,
   bauetappe: BAUETAPPE,
   debitoren: DEBITOREN,
+  projektantrag: PROJEKT,
 };

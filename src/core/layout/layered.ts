@@ -1,3 +1,4 @@
+import { longestWordWidth, wrapText } from "./text";
 import {
   Adjacency,
   BpmnModel,
@@ -1220,12 +1221,10 @@ export function fitLabelSizes(model: BpmnModel, scope: string): void {
     if (n.parent !== scope) continue;
     const taskLike = n.type === "task" || n.type.endsWith("Task") || n.type === "callActivity";
     if (!taskLike || !n.name) continue;
-    const charsPerLine = 16;
-    const longestWord = Math.max(...n.name.split(/\s+/).map((w) => w.length), 1);
-    const width = Math.max(110, Math.min(170, longestWord * 7.2));
-    const cpl = Math.max(charsPerLine, Math.floor((width - 16) / 6.6));
-    const lines = Math.max(1, Math.ceil(n.name.length / cpl));
-    const height = Math.max(70, Math.min(150, lines * 16 + 30));
+    // bpmn-js: 12 px, 5 px padding each side; a word wider than the box is broken mid-word
+    const width = Math.max(110, Math.min(220, longestWordWidth(n.name, 12) + 16));
+    const { lines } = wrapText(n.name, width - 12, 12);
+    const height = Math.max(70, Math.min(160, lines * 16 + 30));
     n.bounds.width = Math.round(width);
     n.bounds.height = Math.round(height);
   }

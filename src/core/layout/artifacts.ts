@@ -1,3 +1,4 @@
+import { externalLabelSize } from "./text";
 import { BpmnModel, FlowNode, isActivity } from "../model";
 
 /**
@@ -12,9 +13,12 @@ import { BpmnModel, FlowNode, isActivity } from "../model";
 
 export const STORE_SIZE = { width: 44, height: 40 };
 const GAP = 12;
-/** symbol + gap + its name below */
-const ROW = GAP + STORE_SIZE.height + 22;
 const PER_ROW = 2;
+/** gap + symbol + its name below (as many lines as the longest name in the row needs) */
+const rowHeight = (model: BpmnModel, ids: string[]) => GAP + STORE_SIZE.height + 6 + Math.max(16, ...ids.map((id) => externalLabelSize(model.nodes[id]?.name ?? "").h));
+const rowsOf = (arts: string[]) => Array.from({ length: Math.ceil(arts.length / PER_ROW) }, (_, r) => arts.slice(r * PER_ROW, (r + 1) * PER_ROW));
+/** horizontal distance of two symbols side by side: their names must not touch */
+const colSpacing = (model: BpmnModel, ids: string[]) => Math.max(70, ...ids.map((id) => externalLabelSize(model.nodes[id]?.name ?? "").w + 10));
 
 export const isArtifactNode = (n: FlowNode | undefined) => n?.type === "dataStoreReference" || n?.type === "dataObjectReference";
 
@@ -33,15 +37,24 @@ export function artifactLinks(model: BpmnModel, scope: string): Map<string, stri
   return links;
 }
 
-const reserve = (count: number) => Math.ceil(count / PER_ROW) * ROW;
+/** extra width the activity needs so symbols and names below it stay within its column */
+const extraWidth = (model: BpmnModel, arts: string[], width: number) =>
+  Math.max(0, ...rowsOf(arts).map((row) => (row.length - 1) * colSpacing(model, row) + Math.max(STORE_SIZE.width, ...row.map((id) => externalLabelSize(model.nodes[id]?.name ?? "").w)) - width));
+/** how much each activity was widened during layout (given back afterwards) */
+const widened = new Map<string, number>();
+const reserve = (model: BpmnModel, arts: string[]) => rowsOf(arts).reduce((sum, row) => sum + rowHeight(model, row), 0);
 
 /** Make room: activities with artifacts grow by the room below (and the same above). */
 export function reserveArtifactSpace(model: BpmnModel, links: Map<string, string[]>): void {
   for (const [id, arts] of links) {
     const b = model.nodes[id].bounds;
-    const r = reserve(arts.length);
+    const r = reserve(model, arts);
     b.y -= r;
     b.height += 2 * r;
+    const x = Math.round(extraWidth(model, arts, b.width) / 2);
+    b.x -= x;
+    b.width += 2 * x;
+    widened.set(id, x);
   }
 }
 
@@ -49,19 +62,21 @@ export function reserveArtifactSpace(model: BpmnModel, links: Map<string, string
 export function placeArtifacts(model: BpmnModel, links: Map<string, string[]>): void {
   for (const [id, arts] of links) {
     const b = model.nodes[id].bounds;
-    const r = reserve(arts.length);
+    const r = reserve(model, arts);
     b.y += r;
     b.height -= 2 * r;
+    // the width stays: the step is as wide as the systems below it (flows to its sides stay attached)
+    widened.delete(id);
     const cx = b.x + b.width / 2;
-    arts.forEach((artId, i) => {
-      const n = model.nodes[artId];
-      const row = Math.floor(i / PER_ROW);
-      const inRow = Math.min(PER_ROW, arts.length - row * PER_ROW);
-      const col = i % PER_ROW;
-      const spacing = 70;
-      const x = cx + (col - (inRow - 1) / 2) * spacing;
-      n.bounds = { x: Math.round(x - STORE_SIZE.width / 2), y: Math.round(b.y + b.height + GAP + row * ROW), width: STORE_SIZE.width, height: STORE_SIZE.height };
-    });
+    let top = b.y + b.height;
+    for (const row of rowsOf(arts)) {
+      const spacing = colSpacing(model, row);
+      row.forEach((artId, col) => {
+        const x = cx + (col - (row.length - 1) / 2) * spacing;
+        model.nodes[artId].bounds = { x: Math.round(x - STORE_SIZE.width / 2), y: Math.round(top + GAP), width: STORE_SIZE.width, height: STORE_SIZE.height };
+      });
+      top += rowHeight(model, row);
+    }
   }
   routeArtifactLinks(model);
 }
