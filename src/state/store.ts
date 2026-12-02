@@ -21,6 +21,24 @@ import { addVersion, deleteProcess, getLastOpened, getProcess, listProcesses, pu
 
 /** localStorage key of the self-correction switch (read when the store is created) */
 const SELF_CORRECT_KEY = "flowcraft.selfCorrect";
+const LIBRARY_FOLDER_KEY = "flowcraft.libraryFolder";
+function readLibraryFolder(): string | undefined {
+  try {
+    return localStorage.getItem(LIBRARY_FOLDER_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+/** Folder of the open process: the stored one for a saved entry, the chosen one for a new one. */
+async function folderOf(doc: CurrentDoc): Promise<string | undefined> {
+  if (!doc.id) return doc.folderId;
+  try {
+    const stored = await getProcess(doc.id);
+    return stored ? stored.folderId : doc.folderId;
+  } catch {
+    return doc.folderId;
+  }
+}
 const PANEL_KEYS = { props: "flowcraft.panel.props", ai: "flowcraft.panel.ai" } as const;
 
 const SAMPLE_TEXT = `Wenn eine Bestellanforderung eingeht, erfasst der Sachbearbeiter sie im System.
@@ -39,6 +57,8 @@ export interface CurrentDoc {
   /** name follows the process title until the user renames it */
   nameAuto: boolean;
   createdAt?: string;
+  /** library folder for a new entry (an existing entry keeps the folder it is in) */
+  folderId?: string;
 }
 
 export type Theme = "light" | "dark";
@@ -74,6 +94,10 @@ interface EditorState {
   busy: boolean;
   /** an AI suggestion shown as a preview, awaiting accept/reject. */
   pending?: { prevXml: string; description: string; marked?: string[]; tag?: string; prevReview?: ai.ReviewReport; newDoc?: boolean; prevDoc?: CurrentDoc; prevMeta?: ProcessMeta };
+
+  /** folder chosen in the library: new processes are filed there (remembered in this browser) */
+  libraryFolderId?: string;
+  setLibraryFolder: (id?: string) => void;
 
   /** AI input field (saved with the process) */
   inputText: string;
@@ -237,6 +261,16 @@ export const useEditor = create<EditorState>((set, get) => ({
     set({ inputText: t });
     get().noteChange();
   },
+  libraryFolderId: readLibraryFolder(),
+  setLibraryFolder: (id) => {
+    set({ libraryFolderId: id });
+    try {
+      if (id) localStorage.setItem(LIBRARY_FOLDER_KEY, id);
+      else localStorage.removeItem(LIBRARY_FOLDER_KEY);
+    } catch {
+      /* not remembered */
+    }
+  },
   inputImages: [],
   setInputImages: (images) => set({ inputImages: images }),
   meta: emptyMeta(),
@@ -303,6 +337,8 @@ export const useEditor = create<EditorState>((set, get) => ({
       const s = get();
       const now = new Date().toISOString();
       const name = s.doc.nameAuto ? s.description?.title?.trim() || s.doc.name || "Unbenannter Prozess" : s.doc.name;
+      // the folder can have changed in the library meanwhile: keep what is stored
+      const folderId = await folderOf(s.doc);
       const rec: StoredProcess = {
         id: s.doc.id ?? newId(),
         name,
@@ -310,6 +346,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         sourceText: s.inputText,
         review: s.aiReview ? JSON.parse(JSON.stringify(s.aiReview)) : undefined,
         meta: JSON.parse(JSON.stringify(s.meta)),
+        ...(folderId ? { folderId } : {}),
         createdAt: s.doc.createdAt ?? now,
         updatedAt: now,
       };
@@ -363,6 +400,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     }
     const now = new Date().toISOString();
     const name = s.doc.nameAuto ? s.description?.title?.trim() || "Unbenannter Prozess" : s.doc.name;
+    // the folder can have changed in the library meanwhile: keep what is stored
+    const folderId = await folderOf(s.doc);
     const rec: StoredProcess = {
       id: s.doc.id ?? newId(),
       name,
@@ -370,6 +409,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       sourceText: s.inputText,
       review: s.aiReview ? JSON.parse(JSON.stringify(s.aiReview)) : undefined,
       meta: JSON.parse(JSON.stringify(s.meta)),
+      ...(folderId ? { folderId } : {}),
       createdAt: s.doc.createdAt ?? now,
       updatedAt: now,
     };
@@ -401,7 +441,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     const m = get().modeler;
     if (!m) return;
     if (!opts.skipSave) await get().saveNow();
-    set({ doc: { name: "Neuer Prozess", nameAuto: true }, inputText: "", inputImages: [], meta: emptyMeta(), aiReview: undefined, aiMessages: [], pending: undefined });
+    set({ doc: { name: "Neuer Prozess", nameAuto: true, folderId: get().libraryFolderId }, inputText: "", inputImages: [], meta: emptyMeta(), aiReview: undefined, aiMessages: [], pending: undefined });
     await m.importXML(initialXml());
     fitViewport(m);
     await markPristine();
@@ -756,7 +796,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       // A newly generated process goes into its own library entry instead of overwriting the open one.
       const prevDoc = get().doc;
       const prevMeta = get().meta;
-      set({ doc: { name: "Neuer Prozess", nameAuto: true }, meta: { ...emptyMeta(), ...review.profile } });
+      set({ doc: { name: "Neuer Prozess", nameAuto: true, folderId: get().libraryFolderId }, meta: { ...emptyMeta(), ...review.profile } });
       await loadModelIntoModeler(m, model);
       await get().revalidate();
       const findings = review.findings?.length ? `\n⚠ ${review.findings.length} Qualitätshinweis(e) – siehe Überprüfung.` : "";

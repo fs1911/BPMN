@@ -1,4 +1,4 @@
-import { MAX_VERSIONS, type StoredProcess, type StoredVersion, versionsToPrune } from "@core/library/library";
+import { MAX_VERSIONS, type StoredFolder, type StoredProcess, type StoredVersion, versionsToPrune } from "@core/library/library";
 
 /**
  * Process library in the browser (IndexedDB). Data stays on this device and
@@ -8,18 +8,20 @@ import { MAX_VERSIONS, type StoredProcess, type StoredVersion, versionsToPrune }
 const DB_NAME = "flowcraft";
 const STORE = "processes";
 const VERSIONS = "versions";
+const FOLDERS = "folders";
 const LAST_KEY = "flowcraft.lastProcess";
 
 let dbPromise: Promise<IDBDatabase> | undefined;
 
 function db(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    // v1: processes; v2: + versions (existing processes are kept)
-    const req = indexedDB.open(DB_NAME, 2);
+    // v1: processes; v2: + versions; v3: + folders (existing data is kept)
+    const req = indexedDB.open(DB_NAME, 3);
     req.onupgradeneeded = () => {
       const d = req.result;
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" });
       if (!d.objectStoreNames.contains(VERSIONS)) d.createObjectStore(VERSIONS, { keyPath: "id" }).createIndex("processId", "processId");
+      if (!d.objectStoreNames.contains(FOLDERS)) d.createObjectStore(FOLDERS, { keyPath: "id" });
     };
     req.onsuccess = () => {
       // Another tab upgrades the database: let go so it can (this tab reopens on next use).
@@ -65,6 +67,14 @@ export async function deleteProcess(id: string): Promise<void> {
   const ids = (await listVersions(id)).map((v) => v.id);
   if (ids.length) await tx("readwrite", (s) => ids.forEach((v) => s.delete(v)), VERSIONS);
 }
+
+// --- Folders --------------------------------------------------------------
+
+export const listFolders = async (): Promise<StoredFolder[]> => (await tx<StoredFolder[]>("readonly", (s) => s.getAll(), FOLDERS)) ?? [];
+
+export const putFolders = (fs: StoredFolder[]) => tx("readwrite", (s) => fs.forEach((f) => s.put(f)), FOLDERS);
+
+export const deleteFolderRecord = (id: string) => tx("readwrite", (s) => void s.delete(id), FOLDERS);
 
 // --- Versions -------------------------------------------------------------
 

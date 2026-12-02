@@ -44,6 +44,18 @@ export interface StoredProcess {
   review?: unknown;
   /** purpose, scope, owner and release (process document) */
   meta?: ProcessMeta;
+  /** folder in the library; none = top level */
+  folderId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A folder in the library (folders can contain folders). */
+export interface StoredFolder {
+  id: string;
+  name: string;
+  /** none = top level */
+  parentId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,10 +82,95 @@ export interface LibraryBackup {
   processes: StoredProcess[];
   /** optional (older backups have none) */
   versions?: StoredVersion[];
+  /** optional (older backups have none) */
+  folders?: StoredFolder[];
 }
 
-export function makeBackup(processes: StoredProcess[], now = new Date(), versions: StoredVersion[] = []): LibraryBackup {
-  return { format: "flowcraft-library", version: 1, exportedAt: now.toISOString(), processes, versions };
+export function makeBackup(processes: StoredProcess[], now = new Date(), versions: StoredVersion[] = [], folders: StoredFolder[] = []): LibraryBackup {
+  return { format: "flowcraft-library", version: 1, exportedAt: now.toISOString(), processes, versions, folders };
+}
+
+/** Folders in a backup file (validated; references to missing parents become top level). */
+export function parseBackupFolders(text: string): StoredFolder[] {
+  const b = JSON.parse(text) as Partial<LibraryBackup>;
+  const str = (v: unknown) => typeof v === "string";
+  const list = (Array.isArray(b.folders) ? b.folders : []).filter((f): f is StoredFolder => !!f && str(f.id) && str(f.name) && str(f.updatedAt));
+  const ids = new Set(list.map((f) => f.id));
+  return list.map((f) => ({ ...f, createdAt: str(f.createdAt) ? f.createdAt : f.updatedAt, parentId: f.parentId && ids.has(f.parentId) && f.parentId !== f.id ? f.parentId : undefined }));
+}
+
+/** Folders of a backup merged into the library: same id keeps the newer one. */
+export function mergeFolders(existing: StoredFolder[], incoming: StoredFolder[]): StoredFolder[] {
+  const byId = new Map(existing.map((f) => [f.id, f]));
+  return incoming.filter((f) => !byId.has(f.id) || f.updatedAt > byId.get(f.id)!.updatedAt);
+}
+
+// --- Folders ----------------------------------------------------------------
+
+/** Path from the top level down to the folder (for the breadcrumb and "Verschieben nach"). */
+export function folderPath(folders: StoredFolder[], id?: string): StoredFolder[] {
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const path: StoredFolder[] = [];
+  const seen = new Set<string>();
+  for (let f = id ? byId.get(id) : undefined; f && !seen.has(f.id); f = f.parentId ? byId.get(f.parentId) : undefined) {
+    seen.add(f.id);
+    path.unshift(f);
+  }
+  return path;
+}
+
+/** Sub-folders directly inside a folder (undefined = top level), sorted by name. */
+export function childFolders(folders: StoredFolder[], parentId?: string): StoredFolder[] {
+  const ids = new Set(folders.map((f) => f.id));
+  // a parent that no longer exists counts as top level
+  const parentOf = (f: StoredFolder) => (f.parentId && ids.has(f.parentId) ? f.parentId : undefined);
+  return folders.filter((f) => parentOf(f) === parentId).sort((a, b) => a.name.localeCompare(b.name, "de"));
+}
+
+/** The folder and everything below it. */
+export function folderSubtree(folders: StoredFolder[], id: string): Set<string> {
+  const out = new Set([id]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const f of folders) if (f.parentId && out.has(f.parentId) && !out.has(f.id)) (out.add(f.id), (grew = true));
+  }
+  return out;
+}
+
+/** A folder may not move into itself or below itself. */
+export function canMoveFolder(folders: StoredFolder[], id: string, target?: string): boolean {
+  return !target || !folderSubtree(folders, id).has(target);
+}
+
+/** Processes in a folder or below it (for "3 Prozesse" and the delete question). */
+export function countInFolder(folders: StoredFolder[], processes: StoredProcess[], id: string): { processes: number; folders: number } {
+  const tree = folderSubtree(folders, id);
+  return { processes: processes.filter((p) => p.folderId && tree.has(p.folderId)).length, folders: tree.size - 1 };
+}
+
+/**
+ * Deleting a folder never deletes processes: its processes and sub-folders
+ * move one level up. Returns what to write.
+ */
+export function deleteFolderPlan(folders: StoredFolder[], processes: StoredProcess[], id: string, now = new Date().toISOString()): { folders: StoredFolder[]; processes: StoredProcess[] } {
+  const f = folders.find((x) => x.id === id);
+  const parentId = f?.parentId;
+  return {
+    folders: folders.filter((x) => x.parentId === id).map((x) => ({ ...x, parentId, updatedAt: now })),
+    processes: processes.filter((p) => p.folderId === id).map((p) => ({ ...p, folderId: parentId })),
+  };
+}
+
+/** "Neuer Ordner", "Neuer Ordner 2", … not yet used next to it. */
+export function uniqueFolderName(name: string, siblings: string[]): string {
+  const base = name.trim() || "Neuer Ordner";
+  const used = new Set(siblings.map((s) => s.toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let i = 2; ; i++) if (!used.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`;
+}
+
+export function newFolderId(): string {
+  return `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 /** Versions in a backup file (validated; the file itself is checked by parseBackup). */

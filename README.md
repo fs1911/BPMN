@@ -40,6 +40,15 @@ npm run build      # type-check + production bundle
 npm run typecheck  # strict tsc, no emit
 ```
 
+### Library folders
+
+The library (*📁 Bibliothek*) files processes in folders and sub-folders:
+create (*＋ Ordner*), rename, move (drag onto a folder or *Verschieben nach…*),
+delete (its processes and sub-folders move one level up — nothing is lost).
+New and generated processes are filed in the folder chosen last. Search runs
+across all folders and shows each hit's path. Folders are part of the backup
+file; older backups without folders still load.
+
 ### Deployment (Cloudflare Workers)
 
 Every push to the deploy branch is built and deployed by Cloudflare Workers
