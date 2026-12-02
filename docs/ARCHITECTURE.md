@@ -159,7 +159,12 @@ nothing; the chosen process goes to the generation as a `<focus>` block
 **Improvements.** `improvements` in the Graph IR (kind, title, description,
 node ids) → `ReviewReport.improvements` with diagram ids. The prompt forbids
 building them into the graph; `applyImprovement` sends one as an edit
-instruction (preview), `dismissImprovement` marks it. The list survives edits.
+instruction (preview), `dismissImprovement` marks it. Every AI edit (an
+instruction, answers to questions, applying a suggestion, the self-correction)
+sends the open suggestions inside the current graph; the edit prompt asks for
+the complete updated list (resolved ones dropped, new ones only with a concrete
+reason). `improvements.ts` merges it: applied and dismissed suggestions stay
+marked and never come back as open; "Verwerfen" restores the earlier list.
 
 **Self-correction.** `correct.ts`: `normViolations` = errors with a clause of
 the standard (rule checks + simulation deadlock / double run, 14.1). With the

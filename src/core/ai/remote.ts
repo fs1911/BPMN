@@ -1,9 +1,10 @@
 import type { BpmnModel } from "../model";
-import { GraphIR, MAX_FOCUS_CHARS, ProcessImage, ScopeProcess, ScopeResult, mapGraphToModel, sanitizeGraphIR } from "./graph";
+import { GraphImprovement, GraphIR, MAX_FOCUS_CHARS, ProcessImage, ScopeProcess, ScopeResult, mapGraphToModel, sanitizeGraphIR } from "./graph";
 import { GraphDiff, applyEditedGraph, diffGraphs, modelToGraphIR } from "./edit";
 import type { ReviewReport } from "./types";
 import { readClaudeStream } from "./stream";
 import { buildCorrectionInstruction, normViolations } from "./correct";
+import { openImprovementsForAi } from "./improvements";
 
 export interface GenerationResultGraph {
   model: BpmnModel;
@@ -91,7 +92,7 @@ async function selfCorrect(first: GenerationResultGraph, opts: LlmCallOptions): 
   opts.onProgress?.({ phase: "correcting", violations: before.length });
   let fixed: EditResult;
   try {
-    fixed = await editViaLlm(first.model, buildCorrectionInstruction(first.model, before), opts);
+    fixed = await editViaLlm(first.model, buildCorrectionInstruction(first.model, before), { ...opts, improvements: openImprovementsForAi(first.review.improvements) });
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
     return note(`Selbstkorrektur fehlgeschlagen (${(err as Error).message}) – ${before.length} Normverstoss/-verstösse bleiben, siehe Diagramm-Prüfung.`);
@@ -123,9 +124,14 @@ export interface EditResult extends GenerationResultGraph {
   diff: GraphDiff;
 }
 
+export interface EditOptions extends LlmCallOptions {
+  /** the open improvement suggestions: the AI returns them updated for the changed process */
+  improvements?: GraphImprovement[];
+}
+
 /** Existing diagram + instruction → edited diagram (ids and arrangement kept). */
-export async function editViaLlm(current: BpmnModel, instruction: string, opts: LlmCallOptions = {}): Promise<EditResult> {
-  const before = modelToGraphIR(current);
+export async function editViaLlm(current: BpmnModel, instruction: string, opts: EditOptions = {}): Promise<EditResult> {
+  const before = { ...modelToGraphIR(current), improvements: opts.improvements ?? [] };
   const graph = await callEndpoint({ mode: "edit", instruction, graph: before }, opts);
   const { ir, repairs } = sanitizeGraphIR(graph);
   if (!ir.nodes.length) throw new Error("Die KI hat ein leeres Diagramm geliefert – Änderung verworfen.");

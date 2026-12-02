@@ -116,6 +116,6 @@ describe("improvement suggestions", () => {
     const shape = (m: typeof without.model) => Object.values(m.nodes).map((n) => `${n.type}:${n.name ?? ""}`).sort();
     expect(shape(withIdeas.model)).toEqual(shape(without.model));
     expect(Object.keys(withIdeas.model.edges).length).toBe(Object.keys(without.model.edges).length);
-    expect(without.review.improvements).toBeUndefined();
+    expect(without.review.improvements ?? []).toEqual([]);
   });
 });

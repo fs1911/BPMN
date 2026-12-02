@@ -55,6 +55,8 @@ interface InstructOptions {
   answered?: ai.Ambiguity[];
   /** no offline fallback: the rule parser cannot apply free answers */
   llmOnly?: boolean;
+  /** the improvement suggestion this instruction carries out */
+  applying?: ai.Improvement;
 }
 
 interface EditorState {
@@ -794,13 +796,8 @@ export const useEditor = create<EditorState>((set, get) => ({
       `Setze diesen Verbesserungsvorschlag im Prozess um: ${imp.title}. ${imp.description}` +
       (names.length ? ` Betroffene Elemente: ${names.map((n: string) => `„${n}“`).join(", ")}.` : "") +
       " Ändere nur, was dafür nötig ist.";
-    const before = get().pending;
-    await get().instruct(instruction, { shown: `💡 Vorschlag umsetzen: ${imp.title}`, llmOnly: true });
-    // shown as a preview: marked as applied (discarding the preview restores the earlier review)
-    const after = get().aiReview;
-    if (get().pending && get().pending !== before && after?.improvements) {
-      set({ aiReview: { ...after, improvements: after.improvements.map((x, i) => (i === index ? { ...x, status: "applied" as const } : x)) } });
-    }
+    // shown as a preview, the suggestion marked as applied (discarding the preview restores the earlier list)
+    await get().instruct(instruction, { shown: `💡 Vorschlag umsetzen: ${imp.title}`, llmOnly: true, applying: imp });
   },
 
   dismissImprovement: (index) => {
@@ -817,8 +814,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     const withOpenQuestions = (review: ai.ReviewReport): ai.ReviewReport => ({
       ...review,
       ambiguities: ai.mergeAmbiguities(prevReview?.ambiguities ?? [], opts.answered ?? [], review.ambiguities),
-      // suggestions belong to the process, not to one edit: they stay until applied or dismissed
-      ...(prevReview?.improvements?.length ? { improvements: prevReview.improvements } : {}),
+      // the AI returns the suggestions updated for the changed process; applied / dismissed ones stay marked
+      improvements: ai.mergeImprovements(prevReview?.improvements, review.improvements, opts.applying),
     });
     set({ aiBusy: true, aiProgress: "KI-Dienst wird kontaktiert…", aiMessages: [...get().aiMessages, { role: "user", text: opts.shown ?? text }] });
     const say = (msg: string) => set({ aiMessages: [...get().aiMessages, { role: "assistant", text: msg }] });
@@ -828,6 +825,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       try {
         // AI edit: the LLM gets the whole current diagram and returns the updated one.
         const res = await ai.editViaLlm(model, text, {
+          improvements: ai.openImprovementsForAi(prevReview?.improvements),
           onProgress: (p) =>
             set({ aiProgress: p.phase === "thinking" ? "KI plant die Änderung…" : `KI schreibt das geänderte Modell… (${p.chars ?? 0} Zeichen)` }),
         });
@@ -839,7 +837,14 @@ export const useEditor = create<EditorState>((set, get) => ({
         ];
         if (nothing) {
           await get().revalidate();
-          set({ aiBusy: false, aiProgress: undefined, ...(opts.answered?.length && prevReview ? { aiReview: withOpenQuestions({ ...prevReview, ambiguities: res.review.ambiguities }) } : {}) });
+          // the diagram stays, but answers can settle questions and suggestions (not marked as applied: nothing changed)
+          set({
+            aiBusy: false,
+            aiProgress: undefined,
+            ...(prevReview
+              ? { aiReview: { ...withOpenQuestions({ ...prevReview, ambiguities: res.review.ambiguities }), improvements: ai.mergeImprovements(prevReview.improvements, res.review.improvements) } }
+              : {}),
+          });
           const answered = opts.answered?.length ? ` Keine Änderung am Diagramm nötig – ${opts.answered.length} Rückfrage(n) als beantwortet markiert.` : " Keine Änderung vorgenommen.";
           say(`KI-Modell:${answered}${notes.length ? "\n" + notes.join("\n") : ""}`);
           return;

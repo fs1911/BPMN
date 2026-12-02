@@ -409,7 +409,7 @@ export function mapGraphToModel(irIn: GraphIR, opts: MapGraphOptions = {}): Mapp
       options: a.options.length ? a.options : undefined,
       ...(a.elements?.length ? { elementIds: a.elements.map((id) => idMap[id]).filter(Boolean) } : {}),
     })),
-    ...(ir.improvements?.length
+    ...(ir.improvements
       ? {
           improvements: ir.improvements.map<Improvement>((x) => ({
             kind: x.kind,

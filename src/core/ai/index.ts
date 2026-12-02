@@ -26,6 +26,7 @@ export { applyEditedGraph, diffGraphs, modelToGraphIR } from "./edit";
 export { MAX_IMAGES, MAX_IMAGE_CHARS, MAX_INSTRUCTION_CHARS, MAX_TEXT_CHARS } from "./graph-schema";
 export type { ProcessImage, ScopeProcess, ScopeResult } from "./graph-schema";
 export { buildAnswerInstruction, mergeAmbiguities } from "./answers";
+export { mergeImprovements, openImprovementsForAi } from "./improvements";
 export type { AnsweredQuestion } from "./answers";
 export type { GraphDiff } from "./edit";
 

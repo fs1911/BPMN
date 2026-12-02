@@ -311,7 +311,8 @@ Editing
 - Never renumber or reuse ids. New elements get new ids that do not occur in the current process ("new1", "new2", …).
 - Keep the process valid after the change: reconnect flows around removed elements, give new decisions all their branches, keep every path ending in an end event.
 - "source": keep the existing value for existing elements; for new elements quote the relevant words of the instruction.
-- "assumptions", "ambiguities" and "improvements" describe only this change ("improvements" usually []). If the instruction cannot be applied or is unclear, return the process unchanged and explain why in "ambiguities".
+- "assumptions" and "ambiguities" describe only this change.
+- "improvements" is the complete, current list of suggestions for the process AFTER the change. <current_process> contains the open suggestions in its "improvements": keep those that still apply (same title and kind, "elements" updated), drop those the change resolved or made pointless, and add new ones only where the change itself gives a concrete reason. Never build a suggestion into the graph unless the instruction asks for exactly that. If the instruction cannot be applied or is unclear, return the process unchanged and explain why in "ambiguities".
 - Keep "title" and "lang" unless the instruction asks otherwise.
 - The instruction may answer earlier open questions. Treat the owner's answers as facts: model them, and do not ask about these points again.
 
