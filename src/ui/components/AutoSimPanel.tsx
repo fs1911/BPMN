@@ -3,6 +3,7 @@ import { useEditor } from "@state/store";
 import { enumerateScenarios, type Scenario } from "@core/index";
 import { getModelFromModeler } from "@ui/bpmn/bridge";
 import { AutoSimPlayer, type SimSpeed } from "@ui/bpmn/auto-sim";
+import { useFloating } from "./floating";
 
 const ICON: Record<Scenario["outcome"], string> = { ok: "✓", loop: "⟳", deadlock: "✕", unsafe: "✕", "too-long": "…" };
 
@@ -20,6 +21,7 @@ export function AutoSimPanel() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<SimSpeed>("normal");
   const [done, setDone] = useState<Set<number>>(new Set());
+  const win = useFloating("autosim");
   const player = useRef<AutoSimPlayer>();
   const speedRef = useRef(speed);
   speedRef.current = speed;
@@ -89,11 +91,19 @@ export function AutoSimPanel() {
   };
 
   return (
-    <div className="autosim" role="region" aria-label="Automatische Simulation">
-      <div className="autosim-head">
-        <strong>Automatische Simulation</strong>
-        <button className="lib-close" onClick={close} title="Schliessen">✕</button>
+    <div ref={win.ref} className={`autosim${win.folded ? " folded" : ""}`} style={win.style} role="region" aria-label="Automatische Simulation">
+      <div className="autosim-head float-head" {...win.headProps}>
+        <strong>⠿ Automatische Simulation</strong>
+        <span className="float-buttons">
+          <button className="float-btn" onClick={win.toggleFold} title={win.folded ? "Ausklappen" : "Einklappen – nur die Kopfzeile bleibt"} aria-label={win.folded ? "Ausklappen" : "Einklappen"}>
+            {win.folded ? "▢" : "–"}
+          </button>
+          <button className="lib-close" onClick={close} title="Schliessen">✕</button>
+        </span>
       </div>
+      {win.folded && current !== undefined && <p className="muted autosim-summary">Weg {current + 1}{playing ? " läuft …" : ""}</p>}
+      {!win.folded && (
+        <>
       <div className={`autosim-verdict ${flowErrors.length ? "bad" : "good"}`}>
         {flowErrors.length
           ? `✕ Vollständige Prüfung aller Kombinationen: ${flowErrors.length} Ablauffehler – Details in der Diagramm-Prüfung.`
@@ -102,7 +112,7 @@ export function AutoSimPanel() {
       <div className="autosim-controls">
         {!playing ? (
           <button className="autosim-play" disabled={!paths?.length} onClick={() => void playFrom(paths!.map((_, i) => i))}>
-            ▶ Alle {paths?.length ?? ""} Wege abspielen
+            {paths?.length === 1 ? "▶ Weg abspielen" : `▶ Alle ${paths?.length ?? ""} Wege abspielen`}
           </button>
         ) : (
           <button className="autosim-play" onClick={stop}>■ Stopp</button>
@@ -118,7 +128,7 @@ export function AutoSimPanel() {
       </div>
       {paths && (
         <p className="muted autosim-summary">
-          {paths.length} Wege decken jede Antwort an jedem Gateway ab{truncated ? " (Auswahl – es gibt noch mehr)" : ""}.
+          {paths.length === 1 ? "1 Weg deckt" : `${paths.length} Wege decken`} jede Antwort an jedem Gateway ab{truncated ? " (Auswahl – es gibt noch mehr)" : ""}.
           {done.size > 0 && ` Abgespielt: ${done.size} · ${bad ? `${bad} mit Problem` : "alle ohne Problem"}.`}
         </p>
       )}
@@ -145,6 +155,9 @@ export function AutoSimPanel() {
           </li>
         ))}
       </ol>
+        </>
+      )}
+      {!win.folded && <div className="float-resize" {...win.resizeProps} aria-hidden="true" />}
     </div>
   );
 }

@@ -362,6 +362,23 @@ html[data-theme="dark"] .bjs-properties { color: #1c2530; background: #fff; }
 .sim-token { fill: #0284c7; stroke: #fff; stroke-width: 2px; pointer-events: none; }
 .autosim { position: absolute; right: 12px; bottom: 64px; width: 380px; max-width: calc(100% - 24px); max-height: calc(100% - 80px); display: flex; flex-direction: column; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); z-index: 20; font-size: 13px; }
 .autosim-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 4px; }
+.autosim.folded { height: auto !important; }
+.stage:has(.bjs-properties:not(.hidden):not(:empty)) .autosim { right: 312px; max-width: calc(100% - 324px); }
+.autosim-controls select { flex: none; width: auto; }
+.autosim-play { white-space: nowrap; }
+.autosim.folded .autosim-head { padding-bottom: 8px; }
+/* floating panels: drag the header, resize at the corner */
+.float-head { cursor: move; user-select: none; touch-action: none; }
+.float-head strong { color: var(--text); }
+.float-buttons { display: flex; gap: 4px; align-items: center; }
+.float-btn { width: 26px; height: 26px; padding: 0; line-height: 1; font-size: 14px; }
+.float-resize { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--border) 50%, var(--border) 60%, transparent 60%, transparent 70%, var(--border) 70%, var(--border) 80%, transparent 80%); border-bottom-right-radius: 10px; }
+body.fc-dragging, body.fc-dragging * { user-select: none !important; }
+/* laptop screens: the panel starts smaller so the diagram stays visible */
+@media (max-height: 820px), (max-width: 1400px) {
+  .autosim { width: 320px; max-height: 55%; }
+}
 .autosim-verdict { margin: 4px 12px; padding: 6px 8px; border-radius: 6px; font-size: 12px; line-height: 1.35; }
 .autosim-verdict.good { background: #f0fdf4; color: #15803d; }
 .autosim-verdict.bad { background: #fef2f2; color: #b91c1c; }
