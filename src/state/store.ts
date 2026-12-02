@@ -139,6 +139,9 @@ interface EditorState {
   /** send violations of the standard back to the AI once after generating (costs a second call) */
   selfCorrect: boolean;
   setSelfCorrect: (on: boolean) => void;
+  /** counts up when open improvement suggestions should be shown (a process with some was opened) */
+  showImprovements: number;
+
   /** right-hand panels: properties of the selected element, and the AI panel */
   panels: { props: boolean; ai: boolean };
   togglePanel: (which: "props" | "ai") => void;
@@ -223,6 +226,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setVersionsOpen: (open) => set({ versionsOpen: open }),
   autoSimOpen: false,
   setAutoSimOpen: (open) => set({ autoSimOpen: open }),
+  showImprovements: 0,
   panels: { props: readFlag(PANEL_KEYS.props, true), ai: readFlag(PANEL_KEYS.ai, true) },
   togglePanel: (which) => {
     const open = !get().panels[which];
@@ -456,6 +460,11 @@ export const useEditor = create<EditorState>((set, get) => ({
     const rec = await getProcess(id);
     if (!rec) throw new Error("Prozess nicht gefunden – wurde er gelöscht?");
     const review = rec.review as ai.ReviewReport | undefined;
+    // suggestions not yet decided come back right away, to be discussed
+    const open = openImprovementCount(review);
+    const ideas = open
+      ? `💡 ${open === 1 ? "1 offener Verbesserungsvorschlag" : `${open} offene Verbesserungsvorschläge`} aus der letzten Bearbeitung – unter „Überprüfung“ umsetzen oder verwerfen.`
+      : "";
     set({
       doc: { id: rec.id, name: rec.name, nameAuto: false, createdAt: rec.createdAt },
       inputText: rec.sourceText,
@@ -464,7 +473,8 @@ export const useEditor = create<EditorState>((set, get) => ({
       aiReview: review,
       pending: undefined,
       saveState: "saved",
-      aiMessages: opts.quiet ? [] : [{ role: "assistant", text: `Prozess „${rec.name}“ geöffnet.` }],
+      aiMessages: [...(opts.quiet ? [] : [{ role: "assistant" as const, text: `Prozess „${rec.name}“ geöffnet.` }]), ...(ideas ? [{ role: "assistant" as const, text: ideas }] : [])],
+      ...(open ? { showImprovements: get().showImprovements + 1, panels: { ...get().panels, ai: true } } : {}),
     });
     await m.importXML(rec.xml);
     fitViewport(m);
@@ -1040,4 +1050,10 @@ function writeFlag(key: string, on: boolean): void {
   } catch {
     /* private mode: the setting lasts for this session only */
   }
+}
+
+/** Improvement suggestions not yet applied or dismissed. */
+export function openImprovementCount(review?: { improvements?: { status?: string }[] } | unknown): number {
+  const list = (review as { improvements?: { status?: string }[] } | undefined)?.improvements;
+  return Array.isArray(list) ? list.filter((x) => x && !x.status).length : 0;
 }

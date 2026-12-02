@@ -49,6 +49,11 @@ New and generated processes are filed in the folder chosen last. Search runs
 across all folders and shows each hit's path. Folders are part of the backup
 file; older backups without folders still load.
 
+Improvement suggestions not yet decided are saved with the process. Opening
+it (from the library or after a reload) switches the AI panel to
+*Überprüfung* and scrolls to them, so they can be discussed and applied or
+dismissed; the library marks such processes with *💡 N offen*.
+
 ### Deployment (Cloudflare Workers)
 
 Every push to the deploy branch is built and deployed by Cloudflare Workers

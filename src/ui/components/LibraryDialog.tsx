@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useEditor } from "@state/store";
+import { openImprovementCount, useEditor } from "@state/store";
 import {
   StoredFolder,
   StoredProcess,
@@ -386,7 +386,15 @@ export function LibraryDialog() {
                     {editing?.kind === "process" && editing.id === p.id ? (
                       renameInput(editing.name, (v) => void rename(p, v))
                     ) : (
-                      <span className="lib-name">{p.name}{p.id === currentId && <em> · geöffnet</em>}</span>
+                      <span className="lib-name">
+                        {p.name}
+                        {p.id === currentId && <em> · geöffnet</em>}
+                        {openImprovementCount(p.review) > 0 && (
+                          <span className="lib-ideas" title="Verbesserungsvorschläge, über die noch nicht entschieden ist – beim Öffnen werden sie gezeigt">
+                            💡 {openImprovementCount(p.review)} offen
+                          </span>
+                        )}
+                      </span>
                     )}
                     <span className="lib-date">{searching ? `${pathText(folderOfItem(p))} · ` : ""}{formatDate(p.updatedAt)}</span>
                   </div>

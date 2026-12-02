@@ -25,6 +25,19 @@ export function AiPanel() {
   const selfCorrect = useEditor((s) => s.selfCorrect);
   const offlineOffer = useEditor((s) => s.offlineOffer);
   const [tab, setTab] = useState<"generate" | "review" | "describe">("generate");
+  // a process with open suggestions was opened: show them right away
+  const showImprovements = useEditor((s) => s.showImprovements);
+  useEffect(() => {
+    if (!showImprovements) return;
+    setTab("review");
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(".review-block.improvements");
+      el?.scrollIntoView({ block: "start", behavior: "smooth" });
+      el?.classList.add("attention");
+      setTimeout(() => el?.classList.remove("attention"), 2500);
+    }, 150);
+    return () => clearTimeout(t);
+  }, [showImprovements]);
   // Kept in the store: it is saved with the process in the library.
   const text = useEditor((s) => s.inputText);
   const setText = useEditor((s) => s.setInputText);

@@ -127,6 +127,8 @@ textarea { resize: vertical; }
 .panel.ai { flex: 1; }
 .muted { color: var(--muted); }
 .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+/* the tabs stay in view while the panel scrolls */
+.panel.ai > .tabs { position: sticky; top: -12px; z-index: 3; background: var(--surface); padding: 12px 0 8px; margin-top: -12px; }
 .tabs button { flex: 1; }
 .ai-generate textarea { margin-bottom: 4px; }
 .ai-generate textarea.drop { outline: 2px dashed var(--accent); outline-offset: 2px; }
@@ -205,6 +207,9 @@ li.locatable:hover, .q-text.locatable:hover, .tag.locatable:hover { color: var(-
 .scope-choice .done { color: #1b6b3a; font-size: 11px; }
 .scope-choice .row { display: flex; gap: 6px; flex-wrap: wrap; }
 .scope-choice .row button { width: auto; }
+.review-block.improvements { scroll-margin-top: 56px; border-radius: 8px; padding: 6px; margin-left: -6px; margin-right: -6px; transition: box-shadow 0.3s; }
+.review-block.improvements.attention { box-shadow: 0 0 0 3px var(--accent); }
+.lib-ideas { font-size: 11px; padding: 1px 6px; border-radius: 9px; background: #fff4e5; color: #8a5300; margin-left: 6px; font-weight: 400; white-space: nowrap; }
 .review-block.improvements .hint { font-size: 12px; margin: 0 0 6px; color: var(--muted); line-height: 1.35; }
 .review-block.improvements ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
 .improvement { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; line-height: 1.35; }
