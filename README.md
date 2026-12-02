@@ -40,6 +40,15 @@ npm run build      # type-check + production bundle
 npm run typecheck  # strict tsc, no emit
 ```
 
+### Deployment (Cloudflare Workers)
+
+Every push to the deploy branch is built and deployed by Cloudflare Workers
+Builds (`npm run build`, then `npx wrangler deploy`, see `wrangler.jsonc`).
+If a push does not show up under *Workers & Pages → flowcraft → Deployments*,
+check *Settings → Build → Git repository*: when the GitHub connection is
+lost, pushes stop triggering builds without any error. Reconnecting it and
+pushing again deploys the current state.
+
 ### LLM modelling (Claude)
 
 Both **text → BPMN** and **changing an existing diagram by instruction**
