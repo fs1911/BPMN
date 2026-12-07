@@ -417,3 +417,5 @@ body.fc-dragging, body.fc-dragging * { user-select: none !important; }
 .autosim-choices { font-size: 11px; color: var(--muted); line-height: 1.35; }
 .autosim-result { font-size: 12px; line-height: 1.35; }
 .autosim-paths li.deadlock .autosim-result, .autosim-paths li.unsafe .autosim-result { color: #b91c1c; }
+.capture-template { font-size: 12px; margin: 4px 0 6px; }
+.capture-template a { color: var(--accent); }

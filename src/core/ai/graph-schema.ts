@@ -297,6 +297,17 @@ A section "Ablaufzeichnung … aus dem Word-Dokument" is a flowchart read from s
 
 The text may be Markdown converted from a Word or PDF document (procedure, work instruction, process description). Model only the process flow it describes. Purpose, scope, definitions, referenced documents, change history, distribution lists and similar sections are context, not steps. Responsibility tables (who does what) tell you the lanes. Text in table rows separated by "|" belongs together.
 
+A document titled "Prozessaufnahme" is the FlowCraft capture form, filled in by employees. Its tables are exact; read them like a flowchart:
+- "1 Steckbrief": label | answer; the bracketed text under a label is a filling hint, never an answer (an empty answer means "not stated"). "Prozessname" is "title"; "Zweck", "Geltungsbereich", "Prozesseigner" are "purpose", "scope", "owner"; "Auslöser (Start)" names the start event (timer for a date or period, message for something that arrives); every entry in "Ergebnis(se) (Ende)" is an end event; "Externe Partner" are pools; "Systeme / Programme" go into "systems".
+- "2 Ablauf": one row = one activity, named as written, in the lane of "Wer? (Rolle)", with the row's "System" in that node's "systems". "Weiter mit" gives the flows exactly: a step number → a flow to that step; "E1", "E2", … → a flow to that decision; "Ende: <Ergebnis>" → a flow to the end event of that name; several numbers with "gleichzeitig" → a parallelGateway split, joined again where those branches meet. Rows going back to an earlier step are rework loops (merge before the step). Add no steps that are not in the table.
+- "3 Entscheidungen": each row is an exclusiveGateway named with the "Frage"; each "Antwort → weiter mit" line is an outgoing flow with the answer as condition.
+- "4 Warten, Fristen und Ausnahmen": something that happens or fails to happen during a step is a boundaryEvent on that step (timer for a deadline, message for a reply, error for a failure) with its path as written; waiting for something between steps is an intermediateCatchEvent.
+- "5 Übergaben": messages to or from a partner are message flows (sendTask / receiving events); a hand-over to another internal process is a message or signal event named after that process.
+- "6 Probleme und Ideen": not part of the graph. Each row becomes an entry in "improvements" (kind from its content), in addition to your own suggestions.
+- "7 Offene Fragen": each becomes an entry in "ambiguities".
+- Rows whose first cell starts with "Bsp." are examples from the form: ignore them. Ignore the filling instructions and the checklist.
+- Where the form is incomplete or contradictory (a step without "Weiter mit", a decision with an answer that leads nowhere, an unknown step number), do not guess silently: model the most plausible flow and ask about it in "ambiguities", naming the row.
+
 If a <focus> block is present, the text describes several processes and the owner chose one of them: model ONLY the process named in <focus>. Where it hands over to or is triggered by one of the other processes, use a message or signal event (or a pool for an external party) named after that other process instead of modelling its steps, and note it in "assumptions". "title", "purpose", "scope" and "owner" describe THIS process, not the whole document: if the text states them only for the whole procedure, narrow them to the chosen process (e.g. purpose of the payment run instead of the purpose of accounts payable) and say so in "assumptions"; "" where nothing fits.
 
 ${GRAPH_RULES}

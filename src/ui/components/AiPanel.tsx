@@ -145,6 +145,12 @@ export function AiPanel() {
               }}
             />
           </div>
+          <p className="capture-template muted">
+            Prozesse von Mitarbeitenden aufnehmen lassen:{" "}
+            <a href="/vorlagen/FlowCraft-Prozessaufnahme.docx" download title="Word-Formular: Steckbrief, Ablauf mit „Weiter mit“, Entscheidungen, Ausnahmen, Übergaben, Probleme und Ideen. Ausgefüllt hier hochladen.">
+              📋 Vorlage Prozessaufnahme (Word)
+            </a>
+          </p>
           <textarea
             className={dragOver ? "drop" : undefined}
             value={text}

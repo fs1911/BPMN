@@ -54,6 +54,20 @@ it (from the library or after a reload) switches the AI panel to
 *Überprüfung* and scrolls to them, so they can be discussed and applied or
 dismissed; the library marks such processes with *💡 N offen*.
 
+### Capture form for employees (Prozessaufnahme)
+
+*📋 Vorlage Prozessaufnahme (Word)* in the AI panel downloads a Word form
+(`public/vorlagen/FlowCraft-Prozessaufnahme.docx`, built by
+`node scripts/make-capture-template.cjs`): profile (name, purpose, scope,
+owner, trigger, outcomes, roles, systems, partners), the flow as a table
+(no. · activity · role · system · *Weiter mit*), decisions, deadlines and
+exceptions, hand-overs, problems and ideas, open questions, and a checklist.
+Filled in and uploaded with *Word / PDF / Foto laden*, the AI reads it like a
+flowchart: *Weiter mit* gives the flows, decisions become gateways, deadlines
+boundary events, ideas improvement suggestions, open questions ambiguities.
+Grey example rows (*Bsp.*) and empty rows are dropped on import. Change the
+form and the rule "Prozessaufnahme" in `src/core/ai/graph-schema.ts` together.
+
 ### Deployment (Cloudflare Workers)
 
 Every push to the deploy branch is built and deployed by Cloudflare Workers

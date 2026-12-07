@@ -39,6 +39,23 @@ export async function documentToMarkdown(file: File, slots = MAX_IMAGES): Promis
   throw new Error("Unterstützt werden Word (.docx), PDF und Fotos (JPG, PNG, WebP).");
 }
 
+/**
+ * The capture form (public/vorlagen/FlowCraft-Prozessaufnahme.docx) has grey
+ * example rows starting with "Bsp."; they are not part of the process, and
+ * empty rows of its tables carry nothing either.
+ */
+export function stripCaptureExamples(markdown: string): string {
+  // Word hands the grey examples over in italics (*Bsp.*) and empty cells as non-breaking spaces
+  const plain = (line: string) => line.replace(/[*_ ]/g, " ");
+  return markdown
+    .split("\n")
+    .filter((line) => {
+      const p = plain(line);
+      return !/^\|\s*Bsp\.?(\s|\d|\|)/.test(p) && !/^\|(\s*\|)+\s*$/.test(p);
+    })
+    .join("\n");
+}
+
 async function docx(file: File, slots: number): Promise<ImportedDocument> {
   const [mammoth, { default: JSZip }] = await Promise.all([import("mammoth"), import("jszip")]);
   const buffer = await file.arrayBuffer();
@@ -52,7 +69,7 @@ async function docx(file: File, slots: number): Promise<ImportedDocument> {
       }),
     },
   );
-  let markdown = htmlToMarkdown(html);
+  let markdown = stripCaptureExamples(htmlToMarkdown(html));
   const warnings: string[] = [];
   // A flowchart drawn with Word shapes: the text extraction above holds only
   // the words in the boxes; the arrows are read from the drawing itself.
