@@ -147,7 +147,7 @@ export function AiPanel() {
           </div>
           <p className="capture-template muted">
             Prozesse von Mitarbeitenden aufnehmen lassen:{" "}
-            <a href="/vorlagen/FlowCraft-Prozessaufnahme.docx" download title="Word-Formular: Steckbrief, Ablauf mit „Weiter mit“, Entscheidungen, Ausnahmen, Übergaben, Probleme und Ideen. Ausgefüllt hier hochladen.">
+            <a href="/vorlagen/FlowCraft-Prozessaufnahme.docx" download title="Eine Seite Word: vier kurze Fragen, dann den Ablauf Zeile für Zeile in eigenen Worten („Wenn …, dann …, sonst …“), Probleme und Ideen. Ausgefüllt hier hochladen.">
               📋 Vorlage Prozessaufnahme (Word)
             </a>
           </p>

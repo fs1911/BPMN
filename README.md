@@ -56,17 +56,18 @@ dismissed; the library marks such processes with *💡 N offen*.
 
 ### Capture form for employees (Prozessaufnahme)
 
-*📋 Vorlage Prozessaufnahme (Word)* in the AI panel downloads a Word form
-(`public/vorlagen/FlowCraft-Prozessaufnahme.docx`, built by
-`node scripts/make-capture-template.cjs`): profile (name, purpose, scope,
-owner, trigger, outcomes, roles, systems, partners), the flow as a table
-(no. · activity · role · system · *Weiter mit*), decisions, deadlines and
-exceptions, hand-overs, problems and ideas, open questions, and a checklist.
-Filled in and uploaded with *Word / PDF / Foto laden*, the AI reads it like a
-flowchart: *Weiter mit* gives the flows, decisions become gateways, deadlines
-boundary events, ideas improvement suggestions, open questions ambiguities.
-Grey example rows (*Bsp.*) and empty rows are dropped on import. Change the
-form and the rule "Prozessaufnahme" in `src/core/ai/graph-schema.ts` together.
+*📋 Vorlage Prozessaufnahme (Word)* in the AI panel downloads a one-page
+Word form (`public/vorlagen/FlowCraft-Prozessaufnahme.docx`, built by
+`node scripts/make-capture-template.cjs`) for employees who do not know BPMN:
+four short questions (name, trigger, results, roles and programs), the flow as
+a numbered list in plain language — one line per step, "Wer macht was
+(womit)", variants as "Wenn …, dann …, sonst …", repeats as "zurück zu …" —
+then problems/ideas and open questions. Uploaded with *Word / PDF / Foto
+laden*, the AI turns the plain language into gateways, events and loops, ideas
+into improvement suggestions and open points into questions; where the text
+leaves the flow open it asks. Examples and filling hints are dropped on
+import. Change the form and the rule "Prozessaufnahme" in
+`src/core/ai/graph-schema.ts` together.
 
 ### Deployment (Cloudflare Workers)
 

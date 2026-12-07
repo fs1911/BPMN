@@ -6,10 +6,11 @@ import { stripCaptureExamples } from "../src/ui/import/document";
 import { GRAPH_SYSTEM_PROMPT } from "../src/core/ai/graph-schema";
 
 /**
- * The capture form employees fill in (public/vorlagen/FlowCraft-Prozessaufnahme.docx,
- * built by scripts/make-capture-template.cjs): read exactly as FlowCraft reads
- * an uploaded Word file, it must reach the AI as clear tables — headers kept,
- * examples and empty rows gone, no filling hint taken for an answer.
+ * The short capture form employees fill in (public/vorlagen/FlowCraft-Prozessaufnahme.docx,
+ * built by scripts/make-capture-template.cjs): four questions, the flow as a
+ * numbered list in plain language, problems/ideas, open questions. Read
+ * exactly as FlowCraft reads an uploaded Word file, the AI gets the questions
+ * and what was written — no examples, no filling hints.
  */
 const FILE = "public/vorlagen/FlowCraft-Prozessaufnahme.docx";
 
@@ -22,49 +23,50 @@ async function asMarkdown(): Promise<string> {
 }
 
 describe("capture form (Prozessaufnahme)", () => {
-  it("reaches the AI with every section and its table headers", async () => {
+  it("reaches the AI with its questions and sections", async () => {
     const md = await asMarkdown();
-    expect(md).toContain("Prozessaufnahme");
-    for (const section of ["1 Steckbrief", "2 Ablauf", "3 Entscheidungen", "4 Warten, Fristen und Ausnahmen", "5 Übergaben", "6 Probleme und Ideen", "7 Offene Fragen"])
-      expect(md, section).toContain(`# ${section}`);
-    const plain = md.replace(/\*/g, "");
-    expect(plain).toMatch(/\| *Nr *\| *Tätigkeit \(Gegenstand \+ Verb\) *\| *Wer\? \(Rolle\) *\| *System *\| *Weiter mit *\|/);
-    expect(plain).toMatch(/\| *Nr *\| *Frage *\| *Antwort → weiter mit *\|/);
+    for (const s of ["Prozessaufnahme", "Wie heisst der Prozess?", "Was startet ihn?", "Wann ist er fertig?", "Wer arbeitet mit, welche Programme?", "So läuft es ab", "Was läuft heute schlecht? Ideen?", "Was ist unklar?"])
+      expect(md, s).toContain(s);
   });
 
-  it("examples and empty rows are dropped; hints stay out of the answers", async () => {
+  it("examples and filling hints stay out", async () => {
     const md = await asMarkdown();
-    expect(md).not.toMatch(/Bsp\./);
-    expect(md).not.toContain("Rechnung visieren");
-    expect(md.replace(/ /g, " ")).not.toMatch(/^\|(\s*\|)+\s*$/m);
-    // a Steckbrief row: the hint sits with the label, the answer cell is empty
-    const zweck = md.split("\n").find((l) => l.includes("Zweck"))!;
-    expect(zweck).toMatch(/Wozu gibt es den Prozess/);
-    expect(zweck.split("|").map((c) => c.replace(/ /g, "").trim()).filter(Boolean)).toHaveLength(1);
+    expect(md).not.toContain("Beispiel:");
+    expect(md).not.toContain("Visumsverantwortlicher prüft die Rechnung");
+    expect(md).not.toContain("z. B. Kreditorenrechnung verarbeiten");
+    expect(md).not.toContain("Medienbrüche");
   });
 
-  it("filled in: the rows employees wrote survive", () => {
+  it("filled in: what employees wrote survives, including their own brackets", () => {
     const filled = [
-      "| Nr | Tätigkeit (Gegenstand + Verb) | Wer? (Rolle) | System | Weiter mit |",
-      "| --- | --- | --- | --- | --- |",
-      "| *Bsp.* | *Rechnung erfassen* | *Kreditorenbuchhaltung* | *DocuWare* | *2* |",
-      "| 1 | Bestellung erfassen | Einkauf | Abacus | E1 |",
-      "|   |   |  |  |  |",
-      "| Bsp. 2 | Kein Visum nach 5 Tagen | Erinnerung |",
+      "**Was startet ihn?**",
+      "",
+      "*(z. B. Rechnung trifft ein · jeden Freitag · Kunde fragt an)*",
+      "",
+      "Rechnung trifft per Mail ein (meist PDF)",
+      "",
+      "*Beispiel: Kreditorenbuchhaltung erfasst die Rechnung im DocuWare.*",
+      "",
+      "1. Kreditorenbuchhaltung erfasst die Rechnung im DocuWare.",
+      "2. Visum prüft. Wenn ok, visieren, sonst zurück an Lieferant.",
+      "| *Bsp.* | *Rechnung erfassen* | *Kreditorenbuchhaltung* |",
+      "|   |   |  |",
     ].join("\n");
-    expect(stripCaptureExamples(filled).split("\n")).toEqual([
-      "| Nr | Tätigkeit (Gegenstand + Verb) | Wer? (Rolle) | System | Weiter mit |",
-      "| --- | --- | --- | --- | --- |",
-      "| 1 | Bestellung erfassen | Einkauf | Abacus | E1 |",
+    expect(stripCaptureExamples(filled).split("\n").filter(Boolean)).toEqual([
+      "**Was startet ihn?**",
+      "Rechnung trifft per Mail ein (meist PDF)",
+      "1. Kreditorenbuchhaltung erfasst die Rechnung im DocuWare.",
+      "2. Visum prüft. Wenn ok, visieren, sonst zurück an Lieferant.",
     ]);
   });
 
-  it("the AI knows the form: flows from 'Weiter mit', decisions, deadlines, ideas, examples ignored", () => {
-    expect(GRAPH_SYSTEM_PROMPT).toMatch(/titled "Prozessaufnahme" is the FlowCraft capture form/);
-    expect(GRAPH_SYSTEM_PROMPT).toMatch(/"Weiter mit" gives the flows exactly/);
-    expect(GRAPH_SYSTEM_PROMPT).toMatch(/"3 Entscheidungen": each row is an exclusiveGateway/);
-    expect(GRAPH_SYSTEM_PROMPT).toMatch(/"6 Probleme und Ideen": not part of the graph/);
-    expect(GRAPH_SYSTEM_PROMPT).toMatch(/starts with "Bsp\." are examples/);
-    expect(GRAPH_SYSTEM_PROMPT).toMatch(/bracketed text under a label is a filling hint, never an answer/);
+  it("the AI knows the form: plain language to events and gateways", () => {
+    expect(GRAPH_SYSTEM_PROMPT).toMatch(/titled "Prozessaufnahme" is the FlowCraft capture form, written by employees in plain language/);
+    expect(GRAPH_SYSTEM_PROMPT).toMatch(/"Wenn …, dann …, sonst …" \/ "falls" \/ "ob" is a decision/);
+    expect(GRAPH_SYSTEM_PROMPT).toMatch(/"Zurück zu …" \/ "nochmals" is a rework loop/);
+    expect(GRAPH_SYSTEM_PROMPT).toMatch(/"Was läuft heute schlecht\? Ideen\?": not part of the graph/);
+    expect(GRAPH_SYSTEM_PROMPT).toMatch(/Text in brackets under a question is a filling hint, never an answer/);
+    // copies of the earlier table form still work
+    expect(GRAPH_SYSTEM_PROMPT).toMatch(/Earlier copies of the form used tables/);
   });
 });

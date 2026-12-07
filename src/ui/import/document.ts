@@ -40,20 +40,28 @@ export async function documentToMarkdown(file: File, slots = MAX_IMAGES): Promis
 }
 
 /**
- * The capture form (public/vorlagen/FlowCraft-Prozessaufnahme.docx) has grey
- * example rows starting with "Bsp."; they are not part of the process, and
- * empty rows of its tables carry nothing either.
+ * The capture form (public/vorlagen/FlowCraft-Prozessaufnahme.docx) carries
+ * grey examples ("Beispiel: …") and filling hints in brackets; they are not
+ * part of the process. Example rows ("Bsp.") and empty rows of tables in
+ * forms filled in with the earlier, table-based version are dropped too.
  */
 export function stripCaptureExamples(markdown: string): string {
-  // Word hands the grey examples over in italics (*Bsp.*) and empty cells as non-breaking spaces
-  const plain = (line: string) => line.replace(/[*_ ]/g, " ");
+  // Word hands grey text over in italics and empty cells as non-breaking spaces
+  const plain = (line: string) => line.replace(/[*_ ]/g, " ").trim();
   return markdown
     .split("\n")
     .filter((line) => {
       const p = plain(line);
-      return !/^\|\s*Bsp\.?(\s|\d|\|)/.test(p) && !/^\|(\s*\|)+\s*$/.test(p);
+      const italic = /^[*_].*[*_]$/.test(line.trim());
+      return (
+        !(italic && /^Beispiel:/.test(p)) &&
+        !(italic && /^\(.*\)$/.test(p)) &&
+        !/^\|\s*Bsp\.?(\s|\d|\|)/.test(p) &&
+        !/^\|(\s*\|)+$/.test(p)
+      );
     })
-    .join("\n");
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
 }
 
 async function docx(file: File, slots: number): Promise<ImportedDocument> {
